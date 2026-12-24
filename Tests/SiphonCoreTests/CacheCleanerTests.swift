@@ -30,7 +30,7 @@ import Testing
         let oldDocument = try mac.file(mac.layout.library("Logs/Example/notes.txt")); try age(oldDocument, days: 30)
         let keep = [
             try mac.folder(caches + "/com.acme.app/OfflineMaps"), try mac.folder(caches + "/JetBrains/IDEA/LocalHistory"),
-            try mac.file(caches + "/com.apple.Safari/Cache.db"), try mac.folder(support + "/Electron App/IndexedDB"),
+            try mac.file(caches + "/com.apple.Safari/Cache.db"), try mac.file(caches + "/familycircled/Cache.db"), try mac.folder(support + "/Electron App/IndexedDB"),
             try mac.folder(support + "/Electron App/Service Worker/CacheStorage"),
             try mac.folder(support + "/Not Chromium/Cache"), recent, oldDocument,
         ]
@@ -50,6 +50,18 @@ import Testing
         // It was closed during the scan but opened before clearing.
         let result = cleaner.clear(cleaner.scan(running: idle), running: running)
         #expect(result.failures.count == 1 && mac.exists(path))
+    }
+
+    /// The process may have a different name from the folder, so the lock decides.
+    @Test func leavesOpenChromiumProfilesAlone() throws {
+        let root = mac.layout.library("Application Support/Odd Name")
+        let cache = try mac.folder(root + "/Default/GPUCache")
+        try mac.file(root + "/Default/Preferences"); try mac.folder(root + "/Default/Local Storage")
+        let items = cleaner.scan(running: idle)
+        #expect(items.count == 1 && !items[0].isInUse)
+        try FileManager.default.createSymbolicLink(atPath: root + "/SingletonLock", withDestinationPath: "host-123")
+        #expect(cleaner.scan(running: idle)[0].isInUse)
+        #expect(cleaner.clear(items, running: idle).failures.count == 1 && mac.exists(cache))
     }
 
     @Test func noticesOpenDatabases() throws {

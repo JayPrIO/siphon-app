@@ -44,6 +44,11 @@ final class UninstallFlow {
     }
     /// Homebrew has to go first, or its records would be left behind.
     var needsBrew: Bool { cask != nil && isAppInstalled }
+    /// Other apps the same cask installed. Homebrew removes them together.
+    var brewAlsoRemoves: [String] {
+        guard let cask else { return [] }
+        return model.inventory.apps.filter { $0.path != app.path && model.homebrew.cask(for: $0) == cask }.map(\.name)
+    }
     var brewNeedsTerminal: Bool { cask?.needsAdmin == true || FileAccess.needsAdmin(app.path) }
     var selectedItems: [Leftover] { leftovers.filter { selected.contains($0.path) } }
     var selectedSize: Int64 {

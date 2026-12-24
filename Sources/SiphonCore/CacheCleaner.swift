@@ -88,7 +88,9 @@ public struct CacheCleaner: Sendable {
               let name = parts.last else { return false }
         switch parts[1] {
         case "Caches":
-            if parts.count == 4, Self.systemCacheNames.contains(name) { return true }
+            // Some macOS services use plain names such as "familycircled", so only
+            // folders named like an app ID count.
+            if parts.count == 4, parts[2].split(separator: ".").count >= 3, Self.systemCacheNames.contains(name) { return true }
             if parts.count == 3, name.hasSuffix(".ShipIt") { return true }
             if parts.count == 6, parts[2] == "Firefox", parts[3] == "Profiles", name == "cache2" { return true }
             return Self.chromiumCacheNames.contains(name) && Self.browsers.contains {
@@ -115,13 +117,13 @@ public struct CacheCleaner: Sendable {
             let size = paths.reduce(0) { $0 + FileAccess.size(of: $1) }
             guard size > 0 else { return }
             items.append(CacheItem(id: group.rawValue + paths[0], title: title, detail: detail, group: group, paths: paths,
-                                   size: size, isInUse: inUse || paths.contains(where: Self.isOpen)))
+                                   size: size, isInUse: inUse || Self.isInUse(title, paths, running)))
         }
 
         let caches = layout.library("Caches"), support = layout.library("Application Support")
         for name in list(caches) where !SafetyPolicy.isProtected(name) {
             if name.hasSuffix(".ShipIt") {
-                add(String(name.dropLast(7)), "Downloaded updates that are already installed.", .apps, [caches + "/" + name],
+                add(String(name.dropLast(7)), "Files left over from updating the app.", .apps, [caches + "/" + name],
                     inUse: running.owns(String(name.dropLast(7))))
             } else {
                 add(name, "Web and image cache. Downloaded again when needed.", .apps,
@@ -142,7 +144,7 @@ public struct CacheCleaner: Sendable {
             let profiles = [root] + list(root).filter { $0 == "Default" || $0.hasPrefix("Profile ") || $0 == "Partitions" }.map { root + "/" + $0 }
             add(name, "Web cache. Your data and sign-ins are not touched.", .apps,
                 profiles.flatMap { profile in Self.chromiumCacheNames.sorted().map { profile + "/" + $0 } },
-                inUse: running.owns(name) || FileIdentity(path: root + "/SingletonLock") != nil)
+                inUse: running.owns(name))
         }
 
         let logs = layout.library("Logs")
@@ -163,7 +165,7 @@ public struct CacheCleaner: Sendable {
         var freed: Int64 = 0
         var failures: [RemovalReport.Failure] = []
         for item in items {
-            if item.group == .apps, running.owns(item.title) || item.paths.contains(where: Self.isOpen) {
+            if item.group == .apps, Self.isInUse(item.title, item.paths, running) {
                 failures.append(.init(path: item.title, reason: "It is open now, so its cache was left alone."))
                 continue
             }
@@ -187,6 +189,15 @@ public struct CacheCleaner: Sendable {
 
     private func list(_ folder: String) -> [String] {
         ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).sorted()
+    }
+
+    /// The same test is used when listing and right before clearing.
+    static func isInUse(_ title: String, _ paths: [String], _ running: RunningApps) -> Bool {
+        running.owns(title) || paths.contains { path in
+            // Chromium keeps SingletonLock beside or above its caches while open.
+            isOpen(path) || [path.parentPath, path.parentPath.parentPath, path.parentPath.parentPath.parentPath]
+                .contains { FileIdentity(path: $0 + "/SingletonLock") != nil }
+        }
     }
 
     /// Whether any process has a cache database open.

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import SiphonCore
 
 // A read-only developer tool: prints what Siphon would find for an app.
@@ -12,6 +12,16 @@ guard !query.isEmpty else {
     for app in inventory.apps {
         let cask = homebrew.cask(for: app).map { "  [brew: \($0.token)\($0.needsAdmin ? ", admin" : "")]" } ?? ""
         print("\(app.name)  \(app.bundleID ?? "no ID")\(cask)")
+    }
+    exit(0)
+}
+if query == "--caches" {
+    let open = NSWorkspace.shared.runningApplications
+    let running = RunningApps(ids: open.compactMap(\.bundleIdentifier), names: open.flatMap {
+        [$0.localizedName, $0.bundleURL?.deletingPathExtension().lastPathComponent].compactMap { $0 }
+    })
+    for item in CacheCleaner(layout: layout).scan(running: running) {
+        print("[\(item.isPreselected ? "x" : " ")] \(item.group.rawValue)  \(item.title)  \(item.size / 1024) KB  \(item.isInUse ? "(open) " : "")\(item.paths.count) paths, e.g. \(item.paths[0].replacingOccurrences(of: layout.home, with: "~"))")
     }
     exit(0)
 }

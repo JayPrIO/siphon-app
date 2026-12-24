@@ -254,6 +254,10 @@ struct BrewSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Uninstall with Homebrew").font(.title2.weight(.semibold))
             Text(explanation).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !flow.brewAlsoRemoves.isEmpty {
+                Label("This also removes \(flow.brewAlsoRemoves.formatted(.list(type: .and))).", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
             Text(flow.cask?.uninstallCommand ?? "")
                 .font(.callout.monospaced()).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10)
