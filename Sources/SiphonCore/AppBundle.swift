@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 /// An installed app, with the facts needed to tell its files from other apps' files.
-public struct AppBundle: Sendable, Hashable, Identifiable {
+public struct AppBundle: Sendable, Hashable, Identifiable, Codable {
     public let path: String
     public let bundleID: String?
     public let name: String

@@ -9,7 +9,7 @@ Homebrew brews things up. Siphon drains what's left.
 ## What it does
 
 - **Uninstall:** finds an app's files across the user and system Library folders, shows why each one matched, and moves what you choose to the Trash.
-- **Homebrew:** detects apps installed as casks, asks you to uninstall them through `brew`, checks that they are gone, then looks for residue.
+- **Homebrew:** detects apps installed as casks, asks you to uninstall them through `brew`, checks that they are gone, then looks for residue. Leftovers you have not dealt with stay listed under Unfinished, even after a restart.
 - **Clean Up:** clears known-safe caches and old logs. Developer caches are listed but never selected for you.
 - **History:** puts removed items back.
 

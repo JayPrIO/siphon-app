@@ -46,6 +46,8 @@ public struct HomebrewUninstaller: Sendable {
         #!/bin/bash
         # Written by Siphon. Uninstalls one Homebrew cask, then deletes itself.
         rm -f -- "$0"
+        rmdir -- "$(dirname -- "$0")"
+        cd ~
         clear
         \(exports)
         echo "Siphon is asking Homebrew to uninstall \(cask.token)."

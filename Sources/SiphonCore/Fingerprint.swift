@@ -2,7 +2,7 @@ import Foundation
 
 /// Everything that identifies an app's files, collected while the app still
 /// exists. Most of this disappears the moment the app is removed.
-public struct Fingerprint: Sendable {
+public struct Fingerprint: Sendable, Codable {
     public let app: AppBundle
     /// The app's own ID plus those of its helpers and extensions.
     public var ids: Set<String>

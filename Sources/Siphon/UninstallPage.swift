@@ -27,23 +27,38 @@ struct UninstallPage: View {
     private var appList: some View {
         VStack(spacing: 0) {
             TextField("Search apps", text: $search).textFieldStyle(.roundedBorder).padding(10)
-            List(apps, selection: Binding { model.flow?.app.path } set: { model.select($0) }) { app in
-                HStack(spacing: 10) {
-                    AppIcon(path: app.path)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(app.name).lineLimit(1)
-                        HStack(spacing: 4) {
-                            if let size = model.sizes[app.path] { Text(size.formattedSize) }
-                            if model.homebrew.cask(for: app) != nil { Text("Homebrew") }
+            List(selection: Binding { model.flow?.app.path } set: { model.select($0) }) {
+                if !model.unfinished.isEmpty {
+                    Section("Unfinished") {
+                        ForEach(model.unfinished.map(\.app)) { app in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(app.name).lineLimit(1)
+                                Text("Removed. Leftovers to review").font(.caption).foregroundStyle(.orange)
+                            }
+                            .padding(.vertical, 2).tag(app.path)
                         }
-                        .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 2)
+                Section(model.unfinished.isEmpty ? "" : "Installed") { ForEach(apps) { appRow($0) } }
             }
             .disabled(model.flow?.isBusy == true)
             .overlay { if model.isLoading { ProgressView() } }
         }
+    }
+
+    private func appRow(_ app: AppBundle) -> some View {
+        HStack(spacing: 10) {
+            AppIcon(path: app.path)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(app.name).lineLimit(1)
+                HStack(spacing: 4) {
+                    if let size = model.sizes[app.path] { Text(size.formattedSize) }
+                    if model.homebrew.cask(for: app) != nil { Text("Homebrew") }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2).tag(app.path)
     }
 }
 
@@ -97,7 +112,7 @@ struct FlowView: View {
             if flow.needsBrew, let cask = flow.cask {
                 notice("Installed with Homebrew as “\(cask.token)”. Homebrew removes the app first, then Siphon clears what it leaves behind.", symbol: "mug")
             } else if !flow.isAppInstalled {
-                notice(flow.leftovers.isEmpty ? "The app is gone and left nothing behind." : "The app is gone. These files were left behind.", symbol: "checkmark.circle")
+                notice(flow.leftovers.isEmpty ? "The app is gone and left nothing behind." : "The app is gone, but these files were left behind. Move them to the Trash to finish.", symbol: "checkmark.circle")
             }
             if !flow.unreadable.isEmpty, !model.hasFullDiskAccess {
                 notice("macOS blocked \(flow.unreadable.count) folders, so this list may be incomplete. Allow Full Disk Access to see everything.", symbol: "lock")
@@ -127,6 +142,7 @@ struct FlowView: View {
             if flow.needsBrew {
                 Button("Uninstall with Homebrew…") { flow.startBrew() }.buttonStyle(.borderedProminent).controlSize(.large)
             } else {
+                if !flow.isAppInstalled { Button("Keep These Files") { flow.keepLeftovers() }.controlSize(.large) }
                 Button("Move to Trash") { flow.startRemoval() }.buttonStyle(.borderedProminent).controlSize(.large)
                     .disabled(!flow.isAppInstalled && flow.selected.isEmpty)
             }

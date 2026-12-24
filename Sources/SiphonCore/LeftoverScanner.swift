@@ -86,6 +86,7 @@ public struct LeftoverScanner: Sendable {
         addLaunchJobs(fingerprint, consider)
         addReceipts(fingerprint, consider)
         addCaskPaths(fingerprint, consider)
+        addCaskDownloads(fingerprint, consider)
 
         var leftovers = found.compactMap { path, evidence in
             makeLeftover(path, evidence: evidence, isShared: shared.contains(path))
@@ -129,6 +130,18 @@ public struct LeftoverScanner: Sendable {
             for path in Self.expand(full) where path != print.app.path {
                 consider(path, Evidence(kind: .cask, confidence: .likely, reason: "Homebrew lists this as part of the app"))
             }
+        }
+    }
+
+    /// Homebrew keeps the installer it downloaded, as a link to the real file.
+    private func addCaskDownloads(_ print: Fingerprint, _ consider: (String, Evidence?) -> Void) {
+        guard let cask = print.cask else { return }
+        let cache = layout.library("Caches/Homebrew")
+        let evidence = Evidence(kind: .cask, confidence: .certain, reason: "Homebrew's downloaded copy of this app")
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: cache + "/Cask")) ?? [] where name.hasPrefix(cask.token + "--") {
+            let link = cache + "/Cask/" + name
+            consider(link, evidence)
+            if let target = SystemLayout.realPath(link), target.parentPath == cache + "/downloads" { consider(target, evidence) }
         }
     }
 

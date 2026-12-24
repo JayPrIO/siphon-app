@@ -45,7 +45,18 @@ import Testing
         #expect(text.contains("'/opt/homebrew/bin/brew' uninstall --cask logi-options+"))
         #expect(!text.contains("--zap"))
         #expect(ProcessRunner.run("/bin/bash", ["-n", file.path]).succeeded)
+        #expect(text.contains("rmdir"))
         let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
         #expect(mode == 0o700)
+    }
+}
+
+extension HomebrewUninstallerTests {
+    @Test func terminalScriptRunsBrewAndLeavesNothingBehind() throws {
+        try fakeBrew(#"echo "$@" > "\#(mac.base)/args""#)
+        let file = try HomebrewUninstaller().terminalScript(for: Cask(token: "example", prefix: prefix))
+        #expect(ProcessRunner.run(file.path, [], environment: ["PATH": "/usr/bin:/bin", "HOME": mac.home, "TERM": "xterm"]).succeeded)
+        #expect(try String(contentsOfFile: mac.base + "/args", encoding: .utf8) == "uninstall --cask example\n")
+        #expect(!mac.exists(file.path) && !mac.exists(file.deletingLastPathComponent().path))
     }
 }

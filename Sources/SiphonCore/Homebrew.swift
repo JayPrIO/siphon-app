@@ -1,7 +1,7 @@
 import Foundation
 
 /// A cask installed by Homebrew, read from the record brew keeps on disk.
-public struct Cask: Sendable, Hashable {
+public struct Cask: Sendable, Hashable, Codable {
     public let token: String
     public let prefix: String
     public var appNames: [String] = []

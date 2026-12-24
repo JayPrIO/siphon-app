@@ -38,6 +38,13 @@ final class UninstallFlow {
         self.model = model
     }
 
+    /// Picks up the leftovers of an app that is already gone.
+    convenience init(resuming fingerprint: Fingerprint, model: AppModel) {
+        self.init(app: fingerprint.app, cask: fingerprint.cask, model: model)
+        self.fingerprint = fingerprint
+        isAppInstalled = false
+    }
+
     var isBusy: Bool {
         if case .working = stage { return true }
         return isBrewRunning || isWaitingForTerminal
@@ -114,8 +121,10 @@ final class UninstallFlow {
     }
 
     func runBrew() {
-        guard let cask else { return }
+        guard let cask, let fingerprint else { return }
         brewProblem = nil
+        // Saved first, so the leftovers can be found even if Siphon is closed.
+        model.rememberUnfinished(fingerprint)
         let permissions = resetsPermissions ? app.bundleID : nil
         if brewNeedsTerminal {
             do {
@@ -153,6 +162,13 @@ final class UninstallFlow {
         stage = .scanning
         await model.refresh()
         await scan()
+        if leftovers.isEmpty { model.forgetUnfinished(app) }
+    }
+
+    /// The user wants to leave these files where they are.
+    func keepLeftovers() {
+        model.forgetUnfinished(app)
+        model.select(nil)
     }
 
     func cancelBrew() {
@@ -177,6 +193,9 @@ final class UninstallFlow {
                 }
             }
         }.value
+        let isGone = FileIdentity(path: app.path) == nil
+        if isGone, report?.failures.isEmpty == false { model.rememberUnfinished(fingerprint) }
+        else { model.forgetUnfinished(app) }
         await model.refresh()
         await scan()
         stage = .finished

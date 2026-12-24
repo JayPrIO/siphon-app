@@ -24,12 +24,16 @@ final class AppModel {
     var isLoading = true
     var hasFullDiskAccess = true
     var flow: UninstallFlow?
+    /// Apps that are gone but still have leftovers to review.
+    var unfinished: [Fingerprint] = []
+    let unfinishedStore: UnfinishedStore
     let cleanup: CleanupModel
     private var sizing: Task<Void, Never>?
 
     init(layout: SystemLayout = .current) {
         self.layout = layout
         cleanup = CleanupModel(layout: layout)
+        unfinishedStore = UnfinishedStore(layout: layout)
         checkAccess()
     }
 
@@ -44,6 +48,7 @@ final class AppModel {
     func refresh() async {
         let layout = layout
         (inventory, homebrew) = await Task.detached { (AppInventory.scan(layout), Homebrew.scan(layout)) }.value
+        unfinished = unfinishedStore.all()
         isLoading = false
         checkAccess()
         measure()
@@ -64,13 +69,28 @@ final class AppModel {
 
     func select(_ path: String?) {
         guard flow?.isBusy != true, flow?.app.path != path else { return }
-        guard let path, let app = inventory.apps.first(where: { $0.path == path }) else {
-            flow = nil
+        let flow: UninstallFlow
+        if let app = inventory.apps.first(where: { $0.path == path }) {
+            flow = UninstallFlow(app: app, cask: homebrew.cask(for: app), model: self)
+        } else if let entry = unfinished.first(where: { $0.app.path == path }) {
+            flow = UninstallFlow(resuming: entry, model: self)
+        } else {
+            self.flow = nil
             return
         }
-        let flow = UninstallFlow(app: app, cask: homebrew.cask(for: app), model: self)
         self.flow = flow
         Task { await flow.scan() }
+    }
+
+    /// Stops tracking an app's leftovers, because they were handled or are to be kept.
+    func forgetUnfinished(_ app: AppBundle) {
+        unfinishedStore.remove(app)
+        unfinished = unfinishedStore.all()
+    }
+
+    func rememberUnfinished(_ fingerprint: Fingerprint) {
+        unfinishedStore.save(fingerprint)
+        unfinished = unfinishedStore.all()
     }
 
     /// Accepts an app dropped on the window.

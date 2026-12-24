@@ -2,7 +2,7 @@ import Foundation
 
 /// What a .pkg installer recorded about the files it put on disk. Receipts can
 /// be out of date, so they are only ever supporting evidence.
-public struct PackageReceipt: Sendable, Hashable {
+public struct PackageReceipt: Sendable, Hashable, Codable {
     public let id: String
     public let paths: [String]
 
