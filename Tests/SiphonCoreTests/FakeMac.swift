@@ -2,7 +2,7 @@ import Foundation
 @testable import SiphonCore
 
 /// A throwaway file tree that looks like a Mac. Nothing here touches real data.
-final class FakeMac {
+final class FakeMac: Sendable {
     let base: String
     let layout: SystemLayout
 
