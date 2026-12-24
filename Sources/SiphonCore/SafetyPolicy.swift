@@ -36,6 +36,28 @@ public struct SafetyPolicy: Sendable {
     /// Checks a file or folder that an app left behind.
     public func validateLeftover(_ path: String) throws(Violation) {
         let info = try validateShape(path)
+        try validateLeftover(path, mode: info.st_mode)
+    }
+
+    /// Checks a place that a removed leftover is about to be put back into.
+    public func validateRestore(_ path: String) throws(Violation) {
+        try validateSpelling(path)
+        if path.hasSuffix(".app"), layout.applicationFolders.contains(where: { path.isInside($0) }) {
+            guard Self.isResolved(path.parentPath) else { throw .throughSymlink }
+            return
+        }
+        try validateLeftover(path, mode: nil)
+        guard let location = location(containing: path), Self.isResolved(location.path) else { throw .throughSymlink }
+        // Missing folders in between are recreated, but existing ones must be real.
+        var parent = path.parentPath
+        while parent != location.path {
+            var info = stat()
+            if lstat(parent, &info) == 0, info.st_mode & S_IFMT != S_IFDIR { throw .throughSymlink }
+            parent = parent.parentPath
+        }
+    }
+
+    private func validateLeftover(_ path: String, mode: mode_t?) throws(Violation) {
 
         // Never a scan location itself, nor any folder that contains one.
         if locations.contains(where: { $0.path == path || $0.path.isInside(path) }) {
@@ -55,7 +77,7 @@ public struct SafetyPolicy: Sendable {
             throw .siphonItself
         }
 
-        let isSymlink = info.st_mode & S_IFMT == S_IFLNK
+        let isSymlink = mode.map { $0 & S_IFMT == S_IFLNK } ?? true // unknown while restoring
         switch location.rule {
         case .any: break
         case .symlinksOnly: guard isSymlink, components.count == 1 else { throw .wrongKind }
@@ -92,17 +114,23 @@ public struct SafetyPolicy: Sendable {
         locations.filter { path.isInside($0.path) }.max { $0.path.count < $1.path.count }
     }
 
-    private func validateShape(_ path: String) throws(Violation) -> stat {
+    private static func isResolved(_ path: String) -> Bool { SystemLayout.realPath(path) == path }
+
+    private func validateSpelling(_ path: String) throws(Violation) {
         guard path.hasPrefix("/"), path.count > 1, !path.hasSuffix("/"),
               !path.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }),
               !path.dropFirst().split(separator: "/", omittingEmptySubsequences: false)
                   .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
         else { throw .malformedPath }
+    }
+
+    private func validateShape(_ path: String) throws(Violation) -> stat {
+        try validateSpelling(path)
         var info = stat()
         guard lstat(path, &info) == 0 else { throw .missing }
         // The parent must already be fully resolved, so a swapped-in symlink
         // cannot redirect a removal somewhere else.
-        guard SystemLayout.realPath(path.parentPath) == path.parentPath else { throw .throughSymlink }
+        guard Self.isResolved(path.parentPath) else { throw .throughSymlink }
         return info
     }
 
