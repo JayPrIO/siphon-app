@@ -132,8 +132,11 @@ public struct RemovalRecord: Codable, Sendable, Identifiable, Hashable {
     public let name: String
     public let date: Date
     public var items: [Item]
+    /// Moved by Finder on the user's behalf. Only Finder's Put Back returns these.
+    public var viaFinder: [String]?
 
-    public init(name: String, date: Date = .now, items: [Item] = []) {
+    public init(name: String, date: Date = .now, items: [Item] = [], viaFinder: [String]? = nil) {
+        self.viaFinder = viaFinder
         id = UUID()
         self.name = name
         self.date = date
