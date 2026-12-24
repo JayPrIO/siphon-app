@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     targets: [
         .target(name: "SiphonCore"),
+        .executableTarget(name: "Siphon", dependencies: ["SiphonCore"]),
         .executableTarget(name: "siphon-scan", dependencies: ["SiphonCore"]),
         .testTarget(name: "SiphonCoreTests", dependencies: ["SiphonCore"]),
     ]

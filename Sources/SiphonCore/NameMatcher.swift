@@ -26,7 +26,8 @@ struct NameMatcher: Sendable {
             let isChild = name.hasPrefix(id + ".") && id.split(separator: ".").count >= 3
             guard isExact || isChild, id.count > (best?.specificity ?? 0) else { continue }
             best = Evidence(kind: .bundleID, confidence: .certain,
-                            reason: isExact ? "Named after the app's ID, \(id)" : "Belongs to the app's ID, \(id)", specificity: id.count)
+                            reason: id == print.app.bundleID?.lowercased() ? (isExact ? "Named after the app's ID" : "Starts with the app's ID")
+                                : "Belongs to a part of the app, \(id)", specificity: id.count)
         }
         return best
     }

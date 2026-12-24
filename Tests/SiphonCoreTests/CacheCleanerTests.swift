@@ -18,7 +18,9 @@ import Testing
     @Test func clearsKnownCachesAndKeepsEverythingElse() throws {
         let caches = mac.layout.library("Caches"), support = mac.layout.library("Application Support")
         let old = try mac.file(mac.layout.library("Logs/Example/old.log")); try age(old, days: 30)
+        let crash = try mac.file(mac.layout.library("Logs/DiagnosticReports/Example-2026-01-01-120000.ips")); try age(crash, days: 30)
         let clear = [
+            crash,
             try mac.file(caches + "/com.acme.app/Cache.db"), try mac.folder(caches + "/com.acme.app/fsCachedData"),
             try mac.folder(caches + "/com.acme.app.ShipIt"), try mac.folder(caches + "/Google/Chrome/Default/Code Cache"),
             try mac.folder(caches + "/Firefox/Profiles/abc.default/cache2"), try mac.folder(support + "/Electron App/GPUCache"), old,

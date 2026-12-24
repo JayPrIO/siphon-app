@@ -82,7 +82,9 @@ public struct CacheCleaner: Sendable {
         if Self.developerCaches.contains(where: { $0.path == relative }) { return true }
 
         let parts = relative.split(separator: "/").map(String.init)
-        guard parts.count >= 3, parts[0] == "Library", !parts.dropFirst(2).contains(where: SafetyPolicy.isProtected),
+        // Crash reports sit in an Apple folder, but old ones are fine to clear.
+        let named = parts.dropFirst(parts.starts(with: ["Library", "Logs", "DiagnosticReports"]) ? 3 : 2)
+        guard parts.count >= 3, parts[0] == "Library", !named.contains(where: SafetyPolicy.isProtected),
               let name = parts.last else { return false }
         switch parts[1] {
         case "Caches":
