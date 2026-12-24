@@ -30,7 +30,7 @@ public struct Homebrew: Sendable {
 
     /// Tokens end up in a command, so only brew's own character set is accepted.
     static func isValid(token: String) -> Bool {
-        token.range(of: "^[a-z0-9][a-z0-9@+._-]*$", options: .regularExpression) != nil
+        token.range(of: #"\A[a-z0-9][a-z0-9@+._-]*\z"#, options: .regularExpression) != nil
     }
 
     static func read(token: String, prefix: String) -> Cask? {
