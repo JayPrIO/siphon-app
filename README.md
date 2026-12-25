@@ -6,6 +6,16 @@ Homebrew brews things up. Siphon drains what's left.
 
 **Status:** 0.1.0, an early version. Requires macOS 15 or later, on Apple silicon or Intel.
 
+## Install
+
+```bash
+brew install --cask jayprio/tap/siphon
+```
+
+You can also download the dmg from the [releases page](https://github.com/JayPrIO/homebrew-tap/releases).
+
+This version is not notarised by Apple, so macOS blocks it the first time. Try to open Siphon once, then go to System Settings > Privacy & Security and choose **Open Anyway**. The [documentation](https://siphon.docs.jaypr.io) covers this and everything else.
+
 ## What it does
 
 - **Uninstall:** finds an app's files across the user and system Library folders, shows why each one matched, and moves what you choose to the Trash.
@@ -47,3 +57,13 @@ Scripts/package.sh    # build dist/Siphon.dmg
 Without a Developer ID certificate, the app is signed for local use only, and macOS warns anyone else who downloads it. See `Scripts/package.sh` for signing and notarisation.
 
 `siphon-scan` is a read-only tool for checking what Siphon would find: `swift run siphon-scan "App Name"`.
+
+## Licence
+
+Copyright © 2026 Jay Prajapati. Siphon is source available under the [PolyForm Noncommercial License 1.0.0](LICENSE). For any noncommercial purpose, you may:
+
+- use it
+- change it and build on it
+- share it, with or without your changes, as long as you include the licence and its copyright notice
+
+You may not sell it or use it in a business without a separate licence. This is a summary, and the [full text](LICENSE) is what applies.
